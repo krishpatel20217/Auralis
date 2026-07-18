@@ -1,208 +1,268 @@
+
 # 🎧 Auralis
 
-**Auralis** is a full-stack, role-based music streaming platform built with **Node.js**, **Express**, and **MongoDB** on the backend. It powers two distinct experiences on top of the same API — **Listeners** who stream songs and browse albums, and **Artists** who publish songs and curate albums — secured end-to-end with cookie-based JWT authentication.
+![Node.js](https://img.shields.io/badge/Node.js-Backend-339933?logo=node.js&logoColor=white)
+![Express](https://img.shields.io/badge/Express.js-Framework-000000?logo=express&logoColor=white)
+![MongoDB](https://img.shields.io/badge/MongoDB-Database-47A248?logo=mongodb&logoColor=white)
+![JWT](https://img.shields.io/badge/Auth-JWT-orange)
+![License](https://img.shields.io/badge/License-MIT-blue)
 
-> 🚧 **This repo currently contains the backend/API.** The backend was built and shipped first to nail down the data model and auth system; the frontend client is in progress and will consume this same API.
+**Auralis** is a role-based music streaming backend built with **Node.js**, **Express.js**, and **MongoDB**. It provides separate experiences for **Listeners** and **Artists**, secured using **cookie-based JWT authentication** and **Role-Based Access Control (RBAC)**.
 
----
-
-## 📌 Project Focus
-
-This backend was built primarily to practice:
-- Cookie-based JWT authentication
-- Role-Based Access Control (RBAC) using custom middleware
-- File uploads (in-memory via Multer → cloud storage via ImageKit)
-- Mongoose relationships (referencing users, songs, and albums)
+> 🚧 **Current Status:** This repository contains the complete backend API. The frontend client is under development and will consume the same REST API.
 
 ---
 
-## 🧱 Tech Stack
+# ✨ Features
 
-| Layer            | Technology |
-|------------------|------------|
-| Runtime          | Node.js |
-| Framework        | Express.js |
-| Database         | MongoDB + Mongoose |
-| Authentication   | JSON Web Tokens (JWT) |
+- 🔐 Cookie-based JWT Authentication
+- 👥 Role-Based Access Control (Listener & Artist)
+- 🎵 Upload and manage music
+- 💿 Album creation and management
+- ☁️ ImageKit cloud storage integration
+- 📦 MongoDB with Mongoose relationships
+- 🍪 Secure authentication using cookies
+- 📁 RESTful API architecture
+- ⚡ Modular Express project structure
+
+---
+
+# 📚 Documentation
+
+Additional documentation is available in the **docs/** directory.
+
+| Document | Purpose |
+|----------|---------|
+| `API.md` | Complete API documentation |
+| `ARCHITECTURE.md` | Project architecture |
+| `AUTHENTICATION.md` | JWT authentication & RBAC |
+| `DATABASE_SCHEMA.md` | MongoDB schema |
+| `POSTMAN.md` | API testing guide |
+| `CONTRIBUTING.md` | Contribution guide |
+| `CHANGELOG.md` | Version history |
+
+---
+
+# 🏗️ Project Architecture
+
+```text
+                Client
+                   │
+                   ▼
+           Express Router
+                   │
+                   ▼
+     JWT Authentication Middleware
+                   │
+                   ▼
+            Route Controllers
+                   │
+                   ▼
+             Service Layer
+           ┌────────┴────────┐
+           ▼                 ▼
+       MongoDB          ImageKit
+```
+
+---
+
+# 🛠️ Tech Stack
+
+| Layer | Technology |
+|-------|------------|
+| Runtime | Node.js |
+| Framework | Express.js |
+| Database | MongoDB + Mongoose |
+| Authentication | JWT |
+| Authorization | RBAC |
 | Password Hashing | bcryptjs |
-| File Upload      | Multer (memory storage) |
-| Cloud Storage    | ImageKit |
-| Cookies          | cookie-parser |
+| Upload | Multer |
+| Cloud Storage | ImageKit |
+| Cookies | cookie-parser |
 
 ---
 
-## 📁 Folder Structure (Backend)
+# 📂 Folder Structure
 
-```
-auralis/
-├── backend/                            👈 you are here (frontend/ coming soon)
-│   ├── src/
-│   │   ├── controllers/
-│   │   │   ├── auth.controller.js      # Register, login, logout logic
-│   │   │   └── music.controller.js     # Song & album CRUD logic
-│   │   ├── db/
-│   │   │   └── db.js                   # MongoDB connection
-│   │   ├── middlewares/
-│   │   │   └── auth.middleware.js      # authUser & authArtist guards
-│   │   ├── models/
-│   │   │   ├── user.model.js           # User schema (role: user/artist)
-│   │   │   ├── music.model.js          # Song schema
-│   │   │   └── album.model.js          # Album schema
-│   │   ├── routes/
-│   │   │   ├── auth.routes.js
-│   │   │   └── music.routes.js
-│   │   ├── services/
-│   │   │   └── storage.service.js      # ImageKit upload logic
-│   │   └── app.js                      # Express app config
-│   ├── server.js                       # Entry point
-│   ├── .env
-│   └── package.json
-└── frontend/                            # (to be added)
-```
-
----
-
-## 👤 Roles & Permissions
-
-| Action                  | Listener (`user`) | Artist |
-|--------------------------|:----:|:------:|
-| Register / Login / Logout | ✅ | ✅ |
-| Listen to songs (`GET /api/music`) | ✅ | ✅ |
-| View albums | ✅ | ✅ |
-| Upload a song (`POST /api/music/upload`) | ❌ | ✅ |
-| Create an album (`POST /api/music/album`) | ❌ | ✅ |
-
-Every account defaults to the `user` (listener) role unless `role: "artist"` is explicitly passed during registration.
-
----
-
-## 🔐 Authentication Flow
-
-1. **Register** (`POST /api/auth/register`)
-   - Checks if `username` or `email` already exists.
-   - Hashes password with `bcrypt` (salt rounds: 10).
-   - Creates the user in MongoDB.
-   - Signs a JWT containing `{ id, role }`.
-   - Sends the token back as an **HTTP cookie** (`res.cookie("token", token)`).
-
-2. **Login** (`POST /api/auth/login`)
-   - Finds user by `username` or `email`.
-   - Compares password using `bcrypt.compare`.
-   - Issues a fresh JWT cookie on success.
-
-3. **Logout** (`POST /api/auth/logout`)
-   - Clears the `token` cookie.
-
-### Middleware Guards (`auth.middleware.js`)
-- **`authUser`** — allows both `user` and `artist` roles (basically "must be logged in").
-- **`authArtist`** — only allows `role === "artist"`.
-- Both read the JWT from `req.cookies.token`, verify it with `jwt.verify`, and attach the decoded payload to `req.user`.
-
----
-
-## 🎧 Music & Album Logic
-
-### `createMusic` (Artist only)
-- Accepts a file via `multipart/form-data` (Multer, in-memory buffer).
-- Converts the buffer to base64 and uploads it to **ImageKit**.
-- Stores the returned CDN URL (`uri`) + `title` + `artist` (from `req.user.id`) in MongoDB.
-
-### `createAlbum` (Artist only)
-- Accepts `title` and an array of `musics` (song ObjectIds).
-- Links the album to the creating artist.
-
-### `getAllMusics` / `getAllAlbums` (Any authenticated user)
-- Populates the `artist` field (username/email) so the frontend doesn't need a separate lookup.
-
-### `getAlbumById`
-- Populates both `artist` and `musics` for a full album detail view.
-
----
-
-## 🗂️ Data Models
-
-**User**
-```js
-{ username: String (unique), email: String (unique), password: String (hashed), role: "user" | "artist" }
-```
-
-**Music**
-```js
-{ uri: String, title: String, artist: ObjectId → User }
-```
-
-**Album**
-```js
-{ title: String, musics: [ObjectId → Music], artist: ObjectId → User }
+```text
+Auralis/
+│
+├── docs/
+│   ├── API.md
+│   ├── ARCHITECTURE.md
+│   ├── AUTHENTICATION.md
+│   ├── DATABASE_SCHEMA.md
+│   ├── POSTMAN.md
+│   ├── CONTRIBUTING.md
+│   └── CHANGELOG.md
+│
+├── src/
+│   ├── controllers/
+│   ├── db/
+│   ├── middlewares/
+│   ├── models/
+│   ├── routes/
+│   ├── services/
+│   └── app.js
+│
+├── server.js
+├── package.json
+├── .env.example
+└── README.md
 ```
 
 ---
 
-## 🔌 API Endpoints
+# 👤 Roles & Permissions
 
-### Auth
-| Method | Endpoint | Access | Description |
-|--------|----------|--------|-------------|
-| POST | `/api/auth/register` | Public | Register a new user/artist |
-| POST | `/api/auth/login` | Public | Login and receive token cookie |
-| POST | `/api/auth/logout` | Public | Clear the auth cookie |
-
-### Music
-| Method | Endpoint | Access | Description |
-|--------|----------|--------|-------------|
-| POST | `/api/music/upload` | Artist | Upload a new song (multipart file) |
-| POST | `/api/music/album` | Artist | Create a new album |
-| GET | `/api/music` | User/Artist | Get all songs |
-| GET | `/api/music/album` | User/Artist | Get all albums |
-| GET | `/api/music/album/:albumId` | User/Artist | Get a single album with songs |
+| Feature | Listener | Artist |
+|---------|:-------:|:------:|
+| Register/Login | ✅ | ✅ |
+| Browse Music | ✅ | ✅ |
+| Browse Albums | ✅ | ✅ |
+| Upload Music | ❌ | ✅ |
+| Create Album | ❌ | ✅ |
 
 ---
 
-## ⚙️ Environment Variables
+# 🔐 Authentication
 
-Create a `.env` file in the root:
+Authentication uses **JWT stored in HTTP-only cookies**.
 
+Flow:
+
+```text
+Register/Login
+      │
+      ▼
+Generate JWT
+      │
+      ▼
+Store Cookie
+      │
+      ▼
+Authentication Middleware
+      │
+      ▼
+Protected Routes
 ```
-MONGO_URI=your_mongodb_connection_string
-JWT_SECRET=your_jwt_secret
-IMAGEKIT_PRIVATE_KEY=your_imagekit_private_key
+
+See **docs/AUTHENTICATION.md** for complete details.
+
+---
+
+# 🗄️ Database
+
+Collections:
+
+- Users
+- Music
+- Albums
+
+Relationships are documented in **docs/DATABASE_SCHEMA.md**.
+
+---
+
+# 📡 API Overview
+
+| Module | Description |
+|--------|-------------|
+| Authentication | Register, Login, Logout |
+| Music | Upload & Browse Music |
+| Album | Create & Browse Albums |
+
+Complete endpoint documentation is available in **docs/API.md**.
+
+---
+
+# ⚙️ Environment Variables
+
+Create a `.env` file using `.env.example`.
+
+```env
 PORT=3000
+
+MONGO_URI=
+
+JWT_SECRET=
+
+IMAGEKIT_PUBLIC_KEY=
+
+IMAGEKIT_PRIVATE_KEY=
+
+IMAGEKIT_URL_ENDPOINT=
 ```
 
 ---
 
-## 🚀 Getting Started (Backend)
+# 🚀 Installation
 
 ```bash
-# from the repo root
-cd backend
+git clone https://github.com/krishpatel20217/Auralis.git
 
-# install dependencies
+cd Auralis
+
 npm install
+```
 
-# run the server
+Create your `.env` file.
+
+Run the server:
+
+```bash
+npm start
+```
+
+or
+
+```bash
 node server.js
 ```
 
-Make sure MongoDB is running/accessible and `.env` is configured before starting. A `frontend/` client will be added in a future update, consuming the endpoints documented below.
+---
+
+# 🧩 Current Limitations
+
+- Frontend is under development.
+- No refresh token implementation.
+- No centralized error handler.
+- No request validation library.
+- No Swagger/OpenAPI documentation.
+- No automated tests.
 
 ---
 
-## 🧩 Known Limitations / Roadmap
+# 🚀 Future Improvements
 
-Documenting these shows growth over time — good candidates for a v2:
-
-- **Frontend not yet integrated** — the client (React/Next, TBD) is next up and will consume this API directly.
-- **No input validation** — request bodies aren't validated (e.g., with `zod`/`express-validator`) before hitting the DB.
-- **No centralized error handling** — controllers don't use `try/catch`; an unhandled rejection (e.g., bad DB connection) will crash a route instead of returning a clean error response.
-- **JWT has no expiry** — tokens are signed without `expiresIn`, so they're valid forever until the secret changes.
-- **Cookies aren't hardened** — `res.cookie("token", token)` isn't set with `httpOnly`, `secure`, or `sameSite` flags, which matters once this goes to production/HTTPS.
-- **No refresh token strategy** — only a single long-lived access token.
-- **No song ownership checks** — nothing currently stops an artist from adding another artist's song into their own album, since `musics` is just an array of IDs from the request body.
-- **Password not excluded in queries** — `userModel.findOne` calls don't use `.select("-password")`, though it's not currently returned in responses since fields are manually picked.
+- React frontend
+- Playlist management
+- Search
+- Recommendations
+- Recently Played
+- Queue system
+- Refresh tokens
+- Swagger/OpenAPI
+- Docker support
+- CI/CD pipeline
+- Unit & Integration tests
 
 ---
 
-## 📄 License
 
-MIT — feel free to fork and extend Auralis.
+# 🤝 Contributing
+
+Please read **docs/CONTRIBUTING.md** before submitting a pull request.
+
+---
+
+# 📄 License
+
+Licensed under the **MIT License**.
+
+---
+
+# 👨‍💻 Author
+
+**Krish Patel**
+
+If you found this project useful, consider giving it a ⭐.
